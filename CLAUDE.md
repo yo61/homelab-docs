@@ -13,13 +13,13 @@ Kubernetes cluster, structured on the Diátaxis system (`tutorials/`, `how-to/`,
 
 - `pnpm dev` — dev server at <http://localhost:3000/homelab-docs>
 - `pnpm build` — static export to `./out`
-- `pnpm types:check` — fumadocs-mdx + next typegen + tsc --noEmit
+- `pnpm types:check` — next typegen + tsc --noEmit
 - `prek run --all-files` — run the git hooks
 
 ## Structure
 
 - `content/docs/**` — the documentation (MDX + `meta.json` ordering). This is the
-  only content source (`source.config.ts` → `dir: 'content/docs'`).
+  only content source (`lib/source.ts` → `defineDocs({ dir: "content/docs" })`).
 - `app/`, `components/`, `lib/` — the Fumadocs/Next.js app. `lib/shared.ts` holds
   appName, gitConfig, and route prefixes.
 - `docs/superpowers/` — design specs and plans; NOT built into the site.

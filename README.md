@@ -16,7 +16,7 @@ pnpm dev:local    # http://localhost:3000 (no basePath)
 
 ```bash
 pnpm build        # static export to ./out
-pnpm types:check  # fumadocs-mdx + next typegen + tsc --noEmit
+pnpm types:check  # next typegen + tsc --noEmit
 ```
 
 ## Layout

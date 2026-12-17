@@ -11,12 +11,11 @@
     "lint": "oxlint",
     "start": "serve out",
     "start:local": "BASE_PATH= SITE_URL=http://localhost:3000 next build && serve out",
-    "types:check": "fumadocs-mdx && next typegen && tsc --noEmit",
-    "postinstall": "fumadocs-mdx"
+    "types:check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "fumadocs-core": "16.20.1",
-    "fumadocs-mdx": "15.6.4",
+    "fumadocs-mdx": "16.1.0",
     "fumadocs-ui": "16.20.1",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",

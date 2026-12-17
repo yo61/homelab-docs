@@ -20,5 +20,5 @@
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
   },
   "env": { "browser": true, "node": true, "es2024": true },
-  "ignorePatterns": ["node_modules", ".next", "out", ".source"]
+  "ignorePatterns": ["node_modules", ".next", "out"]
 }

@@ -13,9 +13,8 @@
   // never sees generated files because git doesn't track them.
   "ignores": [
     "node_modules",
-    // Next.js build cache, static export output, and fumadocs-mdx codegen.
+    // Next.js build cache and static export output.
     ".next",
     "out",
-    ".source",
   ],
 }

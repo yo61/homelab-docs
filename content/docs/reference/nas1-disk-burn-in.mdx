@@ -16,8 +16,8 @@ so the serial is the identifier that matters.
 | --- | --- | --- | --- | --- |
 | 1 | — | — | — | Not yet tested |
 | 2 | — | — | — | Not yet tested |
-| 3 | — | — | — | Not yet tested |
-| 4 | — | — | — | Not yet tested |
+| 3 | `WD-WX21DA5K10FX` | `WDC WD6001FFWX-68Z39N0` | 46,218 | **Pass** — no defects; over five years' power-on time |
+| 4 | `WD-WX11DA534P25` | `WDC WD6001FFWX-68Z39N0` | 45,885 | **Pass** — no defects; over five years' power-on time |
 | 5 | `K8G98E4N` | `WDC WD6002FFWX-68TZ4N0` | 16,044 | **Pass** — 248 pending sectors cleared, 5 reallocated |
 | 6 | `K1HMD2VD` | `WDC WD6002FFWX-68TZ4N0` | 4,267 | **Pass, monitor** — 327 reallocated, unchanged by testing |
 
@@ -33,7 +33,11 @@ and that the device holds no pool member immediately before running `dd`.
    ```sh
    smartctl -i /dev/sdX | grep -E 'Device Model|Serial Number'
    lsblk -o NAME,SIZE,SERIAL,FSTYPE /dev/sdX   # no zfs_member in FSTYPE
+   smartctl -i /dev/sdX | grep 'SMART support is: '
    ```
+
+   Disks 3 and 4 arrived with `SMART support is: Disabled`, which makes `smartctl -A` print
+   nothing. Enable it with `smartctl -s on /dev/sdX`.
 
 2. Record the starting SMART counters and self-test log:
 
@@ -68,7 +72,8 @@ and that the device holds no pool member immediately before running `dd`.
 
 ## Pass criteria
 
-- `dd` writes the full capacity, 6,001,175,126,016 bytes for this model, with no I/O error.
+- `dd` writes the full capacity with no I/O error: 6,001,175,126,016 bytes for both the
+  `WD6001FFWX` and the `WD6002FFWX`.
 - The latest extended self-test reads `Completed without error`.
 - `Current_Pending_Sector` is 0 after the write pass and after the self-test.
 - `Reallocated_Sector_Ct` does not rise during the extended self-test. A rise during a
@@ -80,6 +85,56 @@ with 327 because the number did not change.
 
 `Offline_Uncorrectable` did not fall on either drive after two clean extended self-tests, so
 on this model treat it as a running total and watch only for increases.
+
+## Disk 3 — `WD-WX21DA5K10FX`
+
+**Pass.** No defects at any stage. At 46,218 power-on hours the drive is past its five-year
+warranty, and the risk is wear rather than surface damage, which a burn-in cannot measure.
+Avoid pairing it with disk 4, the same model and age, in one mirror or vdev.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 0 | 0 |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 0 | 0 | 0 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | 46,191 | — | 46,218 |
+
+- **Write pass:** 2026-12-19, 6,001,175,126,016 bytes in 33,512 s at 179 MB/s, no I/O error.
+- **Extended self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 45,702 | `Completed without error` (before arrival) |
+  | 45,754 | `Completed without error` (before arrival) |
+  | 46,212 | `Completed without error` |
+
+**Baseline for alerting:** reallocated 0, pending 0, offline uncorrectable 0.
+
+## Disk 4 — `WD-WX11DA534P25`
+
+**Pass.** No defects at any stage. At 45,885 power-on hours the drive is past its five-year
+warranty, and the risk is wear rather than surface damage, which a burn-in cannot measure.
+Avoid pairing it with disk 3, the same model and age, in one mirror or vdev.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 0 | 0 |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 0 | 0 | 0 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | 45,859 | — | 45,885 |
+
+- **Write pass:** 2026-12-19, 6,001,175,126,016 bytes in 33,383 s at 180 MB/s, no I/O error.
+- **Extended self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 45,501 | `Completed without error` (before arrival) |
+  | 45,553 | `Completed without error` (before arrival) |
+  | 45,879 | `Completed without error` |
+
+**Baseline for alerting:** reallocated 0, pending 0, offline uncorrectable 0.
 
 ## Disk 5 — `K8G98E4N`
 

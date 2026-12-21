@@ -339,16 +339,33 @@ sectors as resilver errors.
 
 ## 8. Replace and verify
 
-Always address the new drive by `/dev/disk/by-id/`, never by letter:
+On TrueNAS, replace through the web UI: **Storage → `space` → Manage Devices**, select the
+offline member, **Replace**, and pick the new drive by serial. TrueNAS writes a GPT partition
+on the new drive and replaces onto that partition's partuuid, which is how every other member
+of the pool was built and what TrueNAS's own disk records expect.
+
+<Callout type="warn" title="Do not run zpool replace by hand on TrueNAS">
+  The September replacement ran it from the shell, addressing the new drive by `by-id`:
+
+  ```bash
+  sudo zpool replace space ed5879e1-e883-441d-84a2-b2c919dd99b8 \
+    /dev/disk/by-id/ata-MB012000GWDFE_8HKUX68H
+  ```
+
+  ZFS took the drive with no partition table: `lsblk` shows `sde` as a bare `zfs_member`
+  with no partitions and no partuuid, and `zdb -C space` records `whole_disk: 1`. The pool is
+  healthy, but to anything other than ZFS the drive now looks unpartitioned, and writing a
+  partition table to it would overwrite its front ZFS labels. Making it match the other three
+  costs a full resilver, so it is left as it is until that drive is next replaced. Never wipe
+  or partition `8HKUX68H`.
+</Callout>
 
 ```bash
-sudo zpool replace space ed5879e1-e883-441d-84a2-b2c919dd99b8 \
-  /dev/disk/by-id/ata-MB012000GWDFE_8HKUX68H
 sudo zpool status space
 ```
 
 The pool stays `DEGRADED` until the resilver completes — roughly a day for 12 TB. When it
-finishes, the member's partuuid changes, so any notes recording the old one are stale.
+finishes, the new member has a new partuuid, so any notes recording the old one are stale.
 Re-derive the map rather than trusting what you wrote down:
 
 ```bash

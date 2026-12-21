@@ -199,7 +199,7 @@ Avoid pairing it with disks 1 and 3, the same model and age, in one mirror or vd
 **Pass.** The 248 pending sectors were weak writes, not a damaged surface: the write pass
 rewrote 243 of them in place and remapped 5.
 
-| Attribute | Before write pass | After write pass | After extended tests |
+| Attribute | Before write pass | After write pass | After extended test |
 | --- | --- | --- | --- |
 | `Reallocated_Sector_Ct` (5) | 0 | 5 | 5 |
 | `Current_Pending_Sector` (197) | 248 | 0 | 0 |
@@ -213,19 +213,23 @@ rewrote 243 of them in place and remapped 5.
   | Power-on hours | Result |
   | --- | --- |
   | 16,009 | `Completed: read failure` at 90% remaining (before the write pass) |
-  | 16,022 | `Completed without error` |
-  | 16,031 | `Completed without error` |
+  | 16,022 | `Completed without error` (overlapped the write pass; see below) |
+  | 16,031 | `Completed without error` (after the write pass) |
+
+At about 9.5 hours for the write pass and 9 hours for an extended test, only the 16,031 test
+can have run wholly after the write. The 16,022 entry finished while the write pass was still
+running, and nothing records what started it.
 
 **Baseline for alerting:** reallocated 5, pending 0, offline uncorrectable 5.
 
 ## Disk 6 — `K1HMD2VD`
 
-**Pass, monitor.** 327 reallocated sectors is high, but the count did not move through an
-earlier extended test, a full-surface write and two further extended tests. All 327 appeared
-within the first 4,267 power-on hours, which points to a defect that showed up early in the
-drive's life and has stopped growing.
+**Pass, monitor.** 327 reallocated sectors is high, but the count did not move through the
+full-surface write or the extended test after it. That covers about a day; there is no history
+from before the drive was tested, so the record shows the count is flat, not when the sectors
+failed.
 
-| Attribute | Before write pass | After write pass | After extended tests |
+| Attribute | Before write pass | After write pass | After extended test |
 | --- | --- | --- | --- |
 | `Reallocated_Sector_Ct` (5) | 327 | 327 | 327 |
 | `Current_Pending_Sector` (197) | 0 | 0 | 0 |
@@ -239,8 +243,12 @@ drive's life and has stopped growing.
   | Power-on hours | Result |
   | --- | --- |
   | 4,234 | `Completed without error` (before the write pass) |
-  | 4,246 | `Completed without error` |
-  | 4,255 | `Completed without error` |
+  | 4,246 | `Completed without error` (overlapped the write pass; see below) |
+  | 4,255 | `Completed without error` (after the write pass) |
+
+At about 9.5 hours for the write pass and 9 hours for an extended test, only the 4,255 test
+can have run wholly after the write. The 4,246 entry finished while the write pass was still
+running, and nothing records what started it.
 
 **Baseline for alerting:** reallocated 327, pending 0, offline uncorrectable 232.
 

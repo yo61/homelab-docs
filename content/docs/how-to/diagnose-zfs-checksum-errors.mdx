@@ -318,6 +318,9 @@ To refresh the letters:
 lsblk -dno NAME,SIZE,MODEL,SERIAL | grep -v '^zd'
 ```
 
-Free ports: `ata1`/`ata2` on `00:17.0`, and `ata7`/`ata8` on `04:00.0` (Marvell 88SE9172).
+Ports outside the pools: `ata1`/`ata2` on `00:17.0`, which on 2026-12-21 held the two 6 TB
+drives under burn-in (`sdi` and `sdj`), and `ata7`/`ata8` on
+`04:00.0` (Marvell 88SE9172), which are free. Whether bays are cabled to `ata7`/`ata8` is not
+recorded.
 The ports `ata13`–`ata16` appear free but are phantom — the 88SE9230 is a 4-port part and is
 already fully populated.

@@ -21,6 +21,23 @@ so the serial is the identifier that matters.
 | 5 | `K8G98E4N` | `WDC WD6002FFWX-68TZ4N0` | 16,044 | **Pass** — 248 pending sectors cleared, 5 reallocated |
 | 6 | `K1HMD2VD` | `WDC WD6002FFWX-68TZ4N0` | 4,267 | **Pass, monitor** — 327 reallocated, unchanged by testing |
 
+## Ranking
+
+Best first, for a drive used on its own with no redundancy. Direct evidence about the drive
+itself counts for more than age: a drive with a spotless record ranks above a younger one that
+has already shown media faults, even if those faults have stopped.
+
+| Rank | Disk | Serial | Why |
+| --- | --- | --- | --- |
+| 1 | 3 | `WD-WX21DA5K10FX` | Every counter 0 throughout, and the only `WD6001FFWX` from a different production run to failed disk 2 |
+| 2 | 4 | `WD-WX11DA534P25` | Every counter 0 throughout; shares disk 2's `WD-WX11DA534` serial prefix; fewest hours of the clean three |
+| 3 | 1 | `WD-WX11DA534CSD` | Every counter 0 throughout; shares disk 2's serial prefix; 293 more hours than disk 4 |
+| 4 | 5 | `K8G98E4N` | A third of the hours of disks 1, 3 and 4, but a `read failure` and 248 pending sectors before testing, 5 reallocated |
+| 5 | 6 | `K1HMD2VD` | 327 reallocated sectors, flat through testing; the only drive still under warranty |
+| 6 | 2 | `WD-WX11DA534Z4V` | Failed: reallocated sectors rose during the extended self-test. Do not use |
+
+Disks 4 and 1 are effectively interchangeable; the hours separating them are under 1%.
+
 ## Procedure
 
 <Callout type="error" title="The write pass destroys everything on the target">

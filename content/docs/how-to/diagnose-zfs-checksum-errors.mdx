@@ -302,14 +302,21 @@ scrub that finds nothing, which in turn needs the snapshots holding the bad bloc
 
 ## Reference: nas1 storage layout
 
-Useful when reasoning about which pools share hardware.
+Useful when reasoning about which pools share hardware. Disks are listed by serial, because
+device letters move between boots; the letters in brackets are those seen on 2026-12-21.
 
 | Pool | Disks | Controller |
 | --- | --- | --- |
-| `TimeMachine` | `sda`, `sdb` — Seagate ST16000NM001G 16 TB (mirror) | `00:17.0` Intel Atom C2000 AHCI **SATA2**, 3.0 Gb/s |
-| `boot-pool` | `sdc`, `sdf` — Samsung 870 EVO 250 GB (mirror) | `00:18.0` Intel Atom C2000 AHCI SATA3, 6.0 Gb/s |
+| `TimeMachine` | `ZL2KMB39` (`sda`), `ZL2KMCJP` (`sdb`) — Seagate ST16000NM001G 16 TB (mirror) | `00:17.0` Intel Atom C2000 AHCI **SATA2**, 3.0 Gb/s |
+| `boot-pool` | `S6PENX0T338570T` (`sdc`), `S6PENX0T358136D` (`sdd`) — Samsung 870 EVO 250 GB (mirror) | `00:18.0` Intel Atom C2000 AHCI SATA3, 6.0 Gb/s |
 | `ssd1` | partitions on the boot SSDs (mirror) | `00:18.0` |
-| `space` | `sdd`, `sde`, `sdg`, `sdh` — HGST HUH721212ALE601 12 TB (raidz2) | `09:00.0` Marvell 88SE9230, 6.0 Gb/s |
+| `space` | `8HKUX68H` (`sde`), `8HK79JKH` (`sdf`), `AAGBPH7H` (`sdg`), `8HK37YRH` (`sdh`) — Ultrastar He12 12 TB: three HUH721212ALE601 and one HPE-badged MB012000GWDFE (raidz2) | `09:00.0` Marvell 88SE9230, 6.0 Gb/s |
+
+To refresh the letters:
+
+```sh
+lsblk -dno NAME,SIZE,MODEL,SERIAL | grep -v '^zd'
+```
 
 Free ports: `ata1`/`ata2` on `00:17.0`, and `ata7`/`ata8` on `04:00.0` (Marvell 88SE9172).
 The ports `ata13`–`ata16` appear free but are phantom — the 88SE9230 is a 4-port part and is

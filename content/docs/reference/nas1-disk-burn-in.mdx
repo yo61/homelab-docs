@@ -1,0 +1,277 @@
+---
+title: nas1 disk burn-in record
+description: Write-pass and SMART extended-test results for each WD Red Pro 6 TB drive tested in nas1, with the commands used and the pass criteria
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+A record of every drive tested before it goes into a pool on `nas1`. Each drive gets one
+full-surface write and an extended SMART self-test, with SMART counters read before and
+after. The drives are numbered by the label on the drive; device letters move between boots,
+so the serial is the identifier that matters.
+
+## Summary
+
+| Disk | Serial | Model | Power-on hours | Result |
+| --- | --- | --- | --- | --- |
+| 1 | `WD-WX11DA534CSD` | `WDC WD6001FFWX-68Z39N0` | 46,178 | **Pass** — no defects; over five years' power-on time |
+| 2 | `WD-WX11DA534Z4V` | `WDC WD6001FFWX-68Z39N0` | 46,173 | **Fail** — 14 sectors reallocated during the extended self-test |
+| 3 | `WD-WX21DA5K10FX` | `WDC WD6001FFWX-68Z39N0` | 46,218 | **Pass** — no defects; over five years' power-on time |
+| 4 | `WD-WX11DA534P25` | `WDC WD6001FFWX-68Z39N0` | 45,885 | **Pass** — no defects; over five years' power-on time |
+| 5 | `K8G98E4N` | `WDC WD6002FFWX-68TZ4N0` | 16,044 | **Pass** — 248 pending sectors cleared, 5 reallocated |
+| 6 | `K1HMD2VD` | `WDC WD6002FFWX-68TZ4N0` | 4,267 | **Pass, monitor** — 327 reallocated, unchanged by testing |
+
+## Ranking
+
+Best first, for a drive used on its own with no redundancy. Direct evidence about the drive
+itself counts for more than age: a drive with a spotless record ranks above a younger one that
+has already shown media faults, even if those faults have stopped.
+
+| Rank | Disk | Serial | Why |
+| --- | --- | --- | --- |
+| 1 | 3 | `WD-WX21DA5K10FX` | Every counter 0 throughout, and the only `WD6001FFWX` from a different production run to failed disk 2 |
+| 2 | 4 | `WD-WX11DA534P25` | Every counter 0 throughout; shares disk 2's `WD-WX11DA534` serial prefix; fewest hours of the clean three |
+| 3 | 1 | `WD-WX11DA534CSD` | Every counter 0 throughout; shares disk 2's serial prefix; 293 more hours than disk 4 |
+| 4 | 5 | `K8G98E4N` | A third of the hours of disks 1, 3 and 4, but a `read failure` and 248 pending sectors before testing, 5 reallocated |
+| 5 | 6 | `K1HMD2VD` | 327 reallocated sectors, flat through testing; probably still under warranty |
+| 6 | 2 | `WD-WX11DA534Z4V` | Failed: reallocated sectors rose during the extended self-test. Do not use |
+
+Disks 4 and 1 are effectively interchangeable; the hours separating them are under 1%.
+
+Disks 1–4 are past WD's five-year warranty on power-on hours alone. Disks 5 and 6 may still be
+covered: warranty runs from the manufacture or purchase date, not hours, so check each serial
+on WD's warranty site.
+
+## Procedure
+
+<Callout type="error" title="The write pass destroys everything on the target">
+`nas1` has pool members on `sda`–`sdh`, and device letters are not stable. Confirm the serial
+and that the device holds no pool member immediately before running `dd`.
+</Callout>
+
+1. Confirm the target:
+
+   ```sh
+   smartctl -i /dev/sdX | grep -E 'Device Model|Serial Number'
+   lsblk -o NAME,SIZE,SERIAL,FSTYPE /dev/sdX   # no zfs_member in FSTYPE
+   smartctl -i /dev/sdX | grep 'SMART support is: '
+   ```
+
+   Disks 3 and 4 arrived with `SMART support is: Disabled`, which makes `smartctl -A` print
+   nothing. Enable it with `smartctl -s on /dev/sdX`.
+
+2. Record the starting SMART counters and self-test log:
+
+   ```sh
+   smartctl -A /dev/sdX | grep -E 'Power_On_Hours|Reallocated_Sector|Current_Pending|Offline_Uncorrect|UDMA_CRC'
+   smartctl -l selftest /dev/sdX | sed -n '1,8p'
+   ```
+
+3. Write zeros to the whole surface (about 9.5 hours for 6 TB), then read the counters again:
+
+   ```sh
+   dd if=/dev/zero of=/dev/sdX bs=1M status=progress oflag=direct ; \
+     smartctl -A /dev/sdX | grep -E 'Reallocated_Sector|Current_Pending|Offline_Uncorrect'
+   ```
+
+   `dd` ends with `No space left on device`. That is the end of the disk, not an error. Any
+   other `dd` error is a failure.
+
+4. Run an extended self-test (about 9 hours). Leave the drive idle while it runs:
+
+   ```sh
+   smartctl -t long /dev/sdX
+   smartctl -c /dev/sdX | grep -A1 'Self-test execution'   # progress
+   ```
+
+5. When it finishes, record the result and the counters:
+
+   ```sh
+   smartctl -l selftest /dev/sdX | sed -n '1,8p'
+   smartctl -A /dev/sdX | grep -E 'Power_On_Hours|Reallocated_Sector|Current_Pending|Offline_Uncorrect'
+   ```
+
+## Pass criteria
+
+- `dd` writes the full capacity with no I/O error: 6,001,175,126,016 bytes for both the
+  `WD6001FFWX` and the `WD6002FFWX`.
+- The latest extended self-test reads `Completed without error`.
+- `Current_Pending_Sector` is 0 after the write pass and after the self-test.
+- `Reallocated_Sector_Ct` does not rise during the extended self-test. A rise during a
+  read-only test means the surface is still degrading.
+
+The absolute reallocated count is not a criterion on its own. A count that holds steady
+through a full write and a full read is old damage; a count that moves is not. Disk 6 passed
+with 327 because the number did not change.
+
+`Offline_Uncorrectable` did not fall on either drive after two clean extended self-tests, so
+on this model treat it as a running total and watch only for increases.
+
+## Disk 1 — `WD-WX11DA534CSD`
+
+**Pass.** No defects at any stage. At 46,178 power-on hours the drive is past its five-year
+warranty, and the risk is wear rather than surface damage, which a burn-in cannot measure.
+Its serial shares the `WD-WX11DA534` prefix with disks 2 and 4, which suggests one production
+run; avoid putting them in one vdev.
+
+It arrived carrying a previous owner's backup GPT at the end of the disk, describing two
+partitions with no recognisable contents, and no primary GPT. The write pass removed it.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 0 | 0 |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 0 | 0 | 0 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | 46,156 | — | 46,178 |
+
+- **Write pass:** 2026-12-20, 6,001,175,126,016 bytes in 33,353 s at 180 MB/s, no I/O error.
+- **Self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 45,883 | Short: `Completed without error` (before the write pass) |
+  | 46,133 | Short: `Completed without error` (before the write pass) |
+  | 46,142 | Extended: `Completed without error` (before the write pass) |
+  | 46,177 | Extended: `Completed without error` |
+
+**Baseline for alerting:** reallocated 0, pending 0, offline uncorrectable 0.
+
+## Disk 2 — `WD-WX11DA534Z4V`
+
+**Fail.** The reallocated count rose from 0 to 14 between the end of the write pass and the
+end of the extended self-test, so the surface is still degrading under read-only load. The
+self-test itself reported `Completed without error`: the drive remapped the sectors as it read
+them, so the self-test result alone would have passed it. Do not use it in a pool.
+
+The drive had already logged a short-test `read failure` at LBA 3,204,170,048 at 45,879 hours,
+before it arrived here. The write pass rewrote that sector without remapping it.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 0 | **14** |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 2 | 2 | 2 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | 46,152 | — | 46,173 |
+
+- **Write pass:** 2026-12-20, 6,001,175,126,016 bytes in 33,424 s at 180 MB/s, no I/O error.
+- **Self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 45,879 | Short: `Completed: read failure` at 90% remaining, LBA 3,204,170,048 |
+  | 46,129 | Short: `Completed without error` (before the write pass) |
+  | 46,138 | Extended: `Completed without error` (before the write pass) |
+  | 46,173 | Extended: `Completed without error`, with 14 sectors reallocated |
+
+## Disk 3 — `WD-WX21DA5K10FX`
+
+**Pass.** No defects at any stage. At 46,218 power-on hours the drive is past its five-year
+warranty, and the risk is wear rather than surface damage, which a burn-in cannot measure.
+Avoid pairing it with disks 1 and 4, the same model and age, in one mirror or vdev.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 0 | 0 |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 0 | 0 | 0 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | 46,191 | — | 46,218 |
+
+- **Write pass:** 2026-12-19, 6,001,175,126,016 bytes in 33,512 s at 179 MB/s, no I/O error.
+- **Extended self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 45,702 | `Completed without error` (before arrival) |
+  | 45,754 | `Completed without error` (before arrival) |
+  | 46,212 | `Completed without error` |
+
+**Baseline for alerting:** reallocated 0, pending 0, offline uncorrectable 0.
+
+## Disk 4 — `WD-WX11DA534P25`
+
+**Pass.** No defects at any stage. At 45,885 power-on hours the drive is past its five-year
+warranty, and the risk is wear rather than surface damage, which a burn-in cannot measure.
+Avoid pairing it with disks 1 and 3, the same model and age, in one mirror or vdev.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 0 | 0 |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 0 | 0 | 0 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | 45,859 | — | 45,885 |
+
+- **Write pass:** 2026-12-19, 6,001,175,126,016 bytes in 33,383 s at 180 MB/s, no I/O error.
+- **Extended self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 45,501 | `Completed without error` (before arrival) |
+  | 45,553 | `Completed without error` (before arrival) |
+  | 45,879 | `Completed without error` |
+
+**Baseline for alerting:** reallocated 0, pending 0, offline uncorrectable 0.
+
+## Disk 5 — `K8G98E4N`
+
+**Pass.** The 248 pending sectors were weak writes, not a damaged surface: the write pass
+rewrote 243 of them in place and remapped 5.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 0 | 5 | 5 |
+| `Current_Pending_Sector` (197) | 248 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 5 | 5 | 5 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | — | — | 16,044 |
+
+- **Write pass:** 2026-12-17, 6,001,175,126,016 bytes in 34,249 s at 175 MB/s, no I/O error.
+- **Extended self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 16,009 | `Completed: read failure` at 90% remaining (before the write pass) |
+  | 16,022 | `Completed without error` (overlapped the write pass; see below) |
+  | 16,031 | `Completed without error` (after the write pass) |
+
+At about 9.5 hours for the write pass and 9 hours for an extended test, only the 16,031 test
+can have run wholly after the write. The 16,022 entry finished while the write pass was still
+running, and nothing records what started it.
+
+**Baseline for alerting:** reallocated 5, pending 0, offline uncorrectable 5.
+
+## Disk 6 — `K1HMD2VD`
+
+**Pass, monitor.** 327 reallocated sectors is high, but the count did not move through the
+full-surface write or the extended test after it. That covers about a day; there is no history
+from before the drive was tested, so the record shows the count is flat, not when the sectors
+failed.
+
+| Attribute | Before write pass | After write pass | After extended test |
+| --- | --- | --- | --- |
+| `Reallocated_Sector_Ct` (5) | 327 | 327 | 327 |
+| `Current_Pending_Sector` (197) | 0 | 0 | 0 |
+| `Offline_Uncorrectable` (198) | 232 | 232 | 232 |
+| `UDMA_CRC_Error_Count` (199) | 0 | — | — |
+| `Power_On_Hours` (9) | — | — | 4,267 |
+
+- **Write pass:** 2026-12-17, 6,001,175,126,016 bytes in 34,068 s at 176 MB/s, no I/O error.
+- **Extended self-tests:**
+
+  | Power-on hours | Result |
+  | --- | --- |
+  | 4,234 | `Completed without error` (before the write pass) |
+  | 4,246 | `Completed without error` (overlapped the write pass; see below) |
+  | 4,255 | `Completed without error` (after the write pass) |
+
+At about 9.5 hours for the write pass and 9 hours for an extended test, only the 4,255 test
+can have run wholly after the write. The 4,246 entry finished while the write pass was still
+running, and nothing records what started it.
+
+**Baseline for alerting:** reallocated 327, pending 0, offline uncorrectable 232.
+
+**If any counter rises, replace this drive first.** The WD Red Pro carries a five-year
+warranty; check `K1HMD2VD` on WD's warranty site before buying a replacement.

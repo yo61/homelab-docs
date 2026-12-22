@@ -10,7 +10,11 @@ before you get to run them: confirming which physical drive is the failing one, 
 the new drive to appear at all.
 
 The worked example is `nas1` in September 2026, replacing `8DJ5DESY` — an Ultrastar He12
-that had lost its helium seal — in the four-wide `raidz2` pool `space`.
+that had lost its helium seal — in the four-wide `raidz2` pool `space`. Device letters in
+the example commands are September's, when the failing drive was `sdd`. Letters move between
+boots, so map them to serials before running anything; the
+[nas1 storage layout](/how-to/diagnose-zfs-checksum-errors#reference-nas1-storage-layout)
+lists the pool members by serial.
 
 ## 1. Check what actually arrived
 
@@ -289,7 +293,8 @@ while its peers write back, and on a resilver — where the new drive absorbs ev
 it throttles the whole rebuild.
 
 ```bash
-for d in sdd sde sdg sdh; do
+for m in $(zpool status -P space | awk '$1 ~ /^\/dev\// {print $1}'); do
+  p=$(readlink -f "$m"); d=$(lsblk -no PKNAME "$p" | head -1); d=${d:-$(basename "$p")}
   printf '%-5s %-14s %s\n' "$d" "$(cat /sys/block/$d/queue/write_cache)" \
     "$(lsblk -dno SERIAL /dev/$d)"
 done
@@ -339,24 +344,44 @@ sectors as resilver errors.
 
 ## 8. Replace and verify
 
-Always address the new drive by `/dev/disk/by-id/`, never by letter:
+On TrueNAS, replace through the web UI: **Storage → `space` → Manage Devices**, select the
+offline member, **Replace**, and pick the new drive by serial. TrueNAS writes a GPT partition
+on the new drive and replaces onto that partition's partuuid, which is how every other member
+of the pool was built and what TrueNAS's own disk records expect.
+
+<Callout type="warn" title="Do not run zpool replace by hand on TrueNAS">
+  The September replacement ran it from the shell, addressing the new drive by `by-id`:
+
+  ```bash
+  sudo zpool replace space ed5879e1-e883-441d-84a2-b2c919dd99b8 \
+    /dev/disk/by-id/ata-MB012000GWDFE_8HKUX68H
+  ```
+
+  ZFS took the drive with no partition table: `lsblk` shows it (`sde` on 2026-12-21) as a
+  bare `zfs_member` with no partitions and no partuuid, and `zdb -C space` records
+  `whole_disk: 1`. The pool is healthy, but to anything other than ZFS the drive now looks
+  unpartitioned, and writing a partition table to it would overwrite its front ZFS labels.
+  Making it match the other three costs a full resilver, so it is left as it is until that
+  drive is next replaced. Never wipe or partition `8HKUX68H`.
+</Callout>
 
 ```bash
-sudo zpool replace space ed5879e1-e883-441d-84a2-b2c919dd99b8 \
-  /dev/disk/by-id/ata-MB012000GWDFE_8HKUX68H
 sudo zpool status space
 ```
 
 The pool stays `DEGRADED` until the resilver completes — roughly a day for 12 TB. When it
-finishes, the member's partuuid changes, so any notes recording the old one are stale.
+finishes, the new member has a new partuuid, so any notes recording the old one are stale.
 Re-derive the map rather than trusting what you wrote down:
 
 ```bash
-for u in $(zpool status space | awk '/-.*-.*-.*-/ {print $1}'); do
-  p=$(readlink -f /dev/disk/by-partuuid/$u)
-  printf '%s  %s  %s\n' "$u" "$p" "$(lsblk -dno SERIAL /dev/$(lsblk -no PKNAME $p))"
+for m in $(zpool status -P space | awk '$1 ~ /^\/dev\// {print $1}'); do
+  p=$(readlink -f "$m"); d=$(lsblk -no PKNAME "$p" | head -1); d=${d:-$(basename "$p")}
+  printf '%s  %s  %s\n' "$m" "$p" "$(lsblk -dno SERIAL /dev/$d)"
 done
 ```
+
+This walks the paths ZFS itself uses, so it also covers a whole-disk member such as
+`8HKUX68H`, which has no partuuid to look up.
 
 Then scrub, and keep the old drive on the shelf until that scrub comes back clean.
 

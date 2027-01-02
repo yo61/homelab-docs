@@ -14,6 +14,7 @@ Kubernetes cluster, structured on the Diátaxis system (`tutorials/`, `how-to/`,
 - `pnpm dev` — dev server at <http://localhost:3000/homelab-docs>
 - `pnpm build` — static export to `./out`
 - `pnpm types:check` — next typegen + tsc --noEmit
+- `mise install` — install pnpm and arbitre, which the git hooks run
 - `prek run --all-files` — run the git hooks
 
 ## Structure

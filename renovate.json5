@@ -1,0 +1,35 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+
+  // Dependabot keeps the action SHAs, npm and pre-commit hooks (.github/dependabot.yml).
+  // Renovate owns the tools in mise.toml and mise.lock, except pnpm. It runs from
+  // yo61/infrastructure's workflow, whose cron is the only schedule; do not add a `schedule`.
+  extends: ["config:recommended"],
+  enabledManagers: ["mise"],
+
+  // Policy shared by every repository Renovate updates; keep the copies alike.
+  semanticCommits: "enabled",
+  dependencyDashboard: true,
+  minimumReleaseAge: "7 days",
+  minimumReleaseAgeBehaviour: "timestamp-optional",
+  prHourlyLimit: 0,
+  prConcurrentLimit: 10,
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    semanticCommitType: "fix",
+    labels: ["security"],
+  },
+
+  packageRules: [
+    {
+      matchUpdateTypes: ["major"],
+      minimumReleaseAge: "14 days",
+    },
+    {
+      // Moves with package.json's packageManager, by hand.
+      matchManagers: ["mise"],
+      matchDepNames: ["pnpm"],
+      enabled: false,
+    },
+  ],
+}

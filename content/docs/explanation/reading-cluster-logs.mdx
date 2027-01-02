@@ -3,8 +3,6 @@ title: Reading cluster logs
 description: Why benign ERROR/WARN lines are normal, the patterns they fall into, and how to tell one from a real fault
 ---
 
-import { Callout } from 'fumadocs-ui/components/callout';
-
 A healthy cluster logs errors constantly. Kubernetes controllers, Cilium, Loki,
 cert-manager and Grafana all emit routine, expected events at `ERROR` and `WARN`.
 The level tag is set by the developer who wrote the line to signal severity *to

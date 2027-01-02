@@ -3,8 +3,6 @@ title: Diagnose ZFS checksum errors
 description: Work out what a CKSUM count on nas1 actually means, find which files are damaged when zpool status -v refuses to list them, and decide how to repair
 ---
 
-import { Callout } from 'fumadocs-ui/components/callout';
-
 `zpool status` reports data corruption in a way that consistently reads as worse than it is.
 This page covers how to turn a scary-looking `CKSUM` count into a concrete list of damaged
 files and a measured byte count, so the repair decision is made on evidence rather than on

@@ -3,8 +3,6 @@ title: Recover from a power cut
 description: Bring the homelab back after a power loss or any nas1 reboot — unlock and unseal OpenBao, then restart the pods left on read-only volumes
 ---
 
-import { Callout } from 'fumadocs-ui/components/callout';
-
 When power returns, most of the homelab recovers on its own: the NAS (`nas1`) powers
 back on and imports its pool, and the cluster nodes power on and Talos brings the
 cluster back up.[^bios] Two parts need a hand:

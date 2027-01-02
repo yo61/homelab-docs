@@ -3,8 +3,6 @@ title: Replace a drive in a ZFS pool
 description: Identify the right disk physically, get the replacement to enumerate on a backplane that supplies 3.3 V, and resilver without dropping below full redundancy
 ---
 
-import { Callout } from 'fumadocs-ui/components/callout';
-
 Replacing a pool member is two commands. Everything that makes it take a morning happens
 before you get to run them: confirming which physical drive is the failing one, and getting
 the new drive to appear at all.

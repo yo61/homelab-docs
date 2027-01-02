@@ -20,6 +20,9 @@ Kubernetes cluster, structured on the Diátaxis system (`tutorials/`, `how-to/`,
 
 - `content/docs/**` — the documentation (MDX + `meta.json` ordering). This is the
   only content source (`lib/source.ts` → `defineDocs({ dir: "content/docs" })`).
+  Use `Card`, `Cards` and `Callout` without importing them: `getMDXComponents`
+  supplies them, and an imported one reaches the search index and `llms-full.txt`
+  under its minified name.
 - `app/`, `components/`, `lib/` — the Fumadocs/Next.js app. `lib/shared.ts` holds
   appName, gitConfig, and route prefixes.
 - `docs/superpowers/` — design specs and plans; NOT built into the site.

@@ -52,9 +52,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         env:
-          # jactionlint's online rules (yo61/global decisions/2026-10-17-retire-zizmor.md);
+          # arbitre's online rules (yo61/global decisions/2026-10-17-retire-zizmor.md);
           # local hooks stay offline.
-          JACTIONLINT_ONLINE: 1
+          ARBITRE_ONLINE: 1
           GITHUB_TOKEN: ${{ github.token }}
         with:
           prek-version: 0.4.13
